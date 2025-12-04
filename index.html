@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>指で運べ！仕分けマスター 👆</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden; /* スクロール禁止 */
+            background-color: #2F4F4F; /* 黒板色 */
+            font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+            touch-action: manipulation; /* ダブルタップ拡大防止 */
+            user-select: none; /* テキスト選択防止 */
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+            /* タッチ操作時に画面がスクロールしないようにする重要設定 */
+            touch-action: none;
+        }
+    </style>
+</head>
+<body>
+  
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+</div>
+  
+<script>
+    // ==========================================
+    // ▼ 設定・データ定義 ▼
+    // ==========================================
+    const RED_ITEMS = ['🍎', '🍓', '🐙', '🚒', '🌹'];
+    const BLUE_ITEMS = ['🚙', '🐳', '💎', '👖', '🌊'];
+  
+    // デザイン設定
+    const FINGER_OFFSET = 80; // 指で隠れないようにアイテムを上にずらす距離
+    const ITEM_SIZE = 80;     // アイテムの大きさ
+    const BOX_HEIGHT = 150;   // 回収ボックスの高さ
+  
+    // ==========================================
+    // ▼ 変数定義 ▼
+    // ==========================================
+  
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+  
+    let width, height;
+    let score = 0;
+  
+    // 現在のアイテム情報
+    let currentItem = {
+        emoji: '',
+        type: '', // 'red' or 'blue'
+        x: 0,
+        y: 0,
+        baseX: 0, // 初期位置（戻る場所）
+        baseY: 0,
+        isDragging: false,
+        scale: 1.0, 
+        alpha: 1.0  
+    };
+  
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let feedback = { text: '', alpha: 0, color: '#fff' };
+  
+    // ==========================================
+    // ▼ 初期化・リサイズ ▼
+    // ==========================================
+  
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        
+        if (!currentItem.isDragging) {
+            currentItem.baseX = width / 2;
+            currentItem.baseY = height * 0.25;
+            currentItem.x = currentItem.baseX;
+            currentItem.y = currentItem.baseY;
+        }
+    }
+    window.addEventListener('resize', resize);
+  
+    function initGame() {
+        resize();
+        spawnItem();
+        gameLoop();
+    }
+  
+    function spawnItem() {
+        const isRed = Math.random() < 0.5;
+        currentItem.type = isRed ? 'red' : 'blue';
+        const list = isRed ? RED_ITEMS : BLUE_ITEMS;
+        currentItem.emoji = list[Math.floor(Math.random() * list.length)];
+        
+        currentItem.baseX = width / 2;
+        currentItem.baseY = height * 0.25;
+        currentItem.x = currentItem.baseX;
+        currentItem.y = currentItem.baseY;
+        
+        currentItem.isDragging = false;
+        currentItem.scale = 0; 
+        currentItem.alpha = 1.0;
+    }
+  
+    // ==========================================
+    // ▼ ゲームループ・描画 ▼
+    // ==========================================
+  
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+  
+    function update() {
+        // 出現アニメーション
+        if (currentItem.scale < 1.0
